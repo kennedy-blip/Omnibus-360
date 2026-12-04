@@ -26,7 +26,9 @@ export async function GET(_req:Request,{params}:{params:Promise<{owner:string;na
   fetch(`${base}/commits?per_page=1`,{headers,next:{revalidate:300}}),
  ])}catch{return NextResponse.json({error:'GitHub could not be reached. Please try again.'},{status:502})}
  if(!repoRes.ok)return NextResponse.json({error:repoRes.status===404?'Repository not found':repoRes.status===403?'GitHub rate limit reached. Add GITHUB_TOKEN to enable higher limits.':'GitHub API request failed'},{status:repoRes.status});
- const repo=await repoRes.json();let readme='';
+ const repo=await repoRes.json();
+ if(repo.private)return NextResponse.json({error:'Only public repositories are supported.'},{status:404});
+ let readme='';
  if(readmeRes.ok){const data=await readmeRes.json();if(data.content)readme=Buffer.from(data.content,'base64').toString('utf8')}
  const languages=languagesRes.ok?await languagesRes.json():{};
  const commits=commitRes.ok?await commitRes.json():[];
@@ -141,5 +143,6 @@ Browse the real file tree in the **Files** panel. ${docsFiles.length?`Discovered
   try{const candidate=new URL(repo.homepage);if(candidate.protocol==='https:'||candidate.protocol==='http:')previewUrl=candidate.toString()}catch{}
  }
  if(!previewUrl&&repo.has_pages===true){previewUrl=repo.name===`${owner}.github.io`?`https://${owner}.github.io/`:`https://${owner}.github.io/${repo.name}/`}
- return NextResponse.json({repo,readme,files,previewUrl,guide,languages:languageList,latestCommit});
+ if(!previewUrl){const renderUrl=(readme.match(/https?:[^\s)\]]+/gi)||[]).map((x:string)=>x.replace(/[.,;]+$/,'')).find((x:string)=>{try{return new URL(x).hostname.endsWith('.onrender.com')}catch{return false}});if(renderUrl){try{const candidate=new URL(renderUrl);if(candidate.protocol==='https:')previewUrl=candidate.toString()}catch{}}}
+ return NextResponse.json({repo,readme,files,previewUrl,guide,languages:languageList,latestCommit,renderConfigured:rootEntries.some((x:any)=>x.type==='file'&&x.name==='render.yaml')});
 }

@@ -12,5 +12,5 @@ export async function GET(_req:Request,{params}:{params:Promise<{owner:string}>}
  try{r=await fetch(`https://api.github.com/users/${encodeURIComponent(owner)}/repos?sort=updated&per_page=100&page=${page}&type=owner`,{headers,next:{revalidate:300}})}catch{return NextResponse.json({error:'GitHub could not be reached. Please try again.'},{status:502})}
  if(!r.ok)return NextResponse.json({error:r.status===404?'GitHub user not found':r.status===403?'GitHub rate limit reached. Add GITHUB_TOKEN to enable higher limits.':'Could not fetch repositories.'},{status:r.status});
  const repos=await r.json();
- return NextResponse.json({repos:repos.filter((x:any)=>!x.fork&&!x.archived),page,hasMore:repos.length===100});
+ return NextResponse.json({repos:repos.filter((x:any)=>!x.private&&!x.fork&&!x.archived),page,hasMore:repos.length===100});
 }

@@ -1,6 +1,6 @@
 # Omnibus 360
 
-A live GitHub portfolio and repository explorer. Browse a public user's repositories, filter the results, or enter a GitHub username, `owner/repo`, or repository URL to go directly to a project. The project view reads the repository's actual README and Git tree from GitHub; selecting a file fetches that file's actual source. A deployed homepage or GitHub Pages site can be opened as a live preview.
+A live GitHub portfolio and repository explorer. Browse public users' repositories, filter or paginate through them, or enter a GitHub username, `owner/repo`, or repository URL. Each project view fetches live GitHub data, author-written documentation when present, and a generated evidence-based guide when it is missing.
 
 ## Run locally
 
@@ -12,14 +12,18 @@ npm run dev
 
 Open http://localhost:3000. By default the homepage loads `kennedy-blip`; set `NEXT_PUBLIC_GITHUB_USERNAME` to feature another user. `GITHUB_TOKEN` is optional, server-only, and increases GitHub API rate limits. Never put it in a `NEXT_PUBLIC_` variable. On Node.js, `NODE_USE_SYSTEM_CA=1` lets the dev process trust the host's system certificate authorities while retaining TLS verification.
 
-## Real-world behavior and safety
+## Repository guide and live preview behavior
 
-- The app uses live GitHub REST API endpoints for profile repositories, repo metadata, README, recursive Git tree, and selected file contents. Next.js caches GitHub responses for five minutes.
-- User listing paginates through GitHub's API in batches of 100 and excludes forks and archived repositories.
-- A public repository is never cloned or run on our server. When GitHub reports a homepage, the app only embeds HTTP(S) URLs in a restricted sandboxed iframe and also offers a direct external link. GitHub Pages is inferred only when GitHub reports Pages enabled. If no deployment is known, a StackBlitz GitHub import link is offered as an external, third-party option; this is not a guarantee that the project can run there.
-- README Markdown is rendered with `rehype-sanitize` and `remark-gfm`.
-- Only public repositories are supported; OAuth and private repository access are not implemented.
+- The app reads the real GitHub repository metadata, README, languages, latest commit, root package manifests, and a capped shallow Contents API file listing. GitHub results are cached for five minutes where supported.
+- If there is no README or declared purpose, the generated Project Guide uses actual repository description/topics, language statistics, manifests, scripts, recent commit, and file names. It explicitly labels inferences and never claims to have discovered features it cannot verify. Suggested commands are hints, not endorsed instructions.
+- Markdown in README and discovered docs is sanitized before rendering. Selected files are fetched from GitHub; Markdown files render as docs and source files display as text.
+- Preview resolution uses a GitHub `homepage`, GitHub Pages only when enabled in repo metadata, or an explicit `onrender.com` URL found in README. We do not guess Render deployment URLs.
+- The built-in preview lab can run small static HTML sites using their actual public GitHub `index.html` and up to eight local JS/CSS assets. It runs only in a browser `srcdoc` iframe with an opaque sandbox origin, a restrictive CSP, no same-origin access, and no `connect-src`; it does not execute repo code on our server. External scripts, framework builds, JavaScript modules, and larger bundles are refused rather than silently run in a weaker mode.
+- If a repository is not supported by that static runner, the UI offers a clearly labeled external StackBlitz link. It is a third-party option, not a guarantee. Existing deployed sites always have an open-in-new-tab fallback because many websites block iframe embedding.
+- GitHub listings and detail/preview endpoints exclude private repos even if a server-only token is configured. Forks and archived repos are omitted from portfolio listings.
 
-## Roadmap
+## Current limits / next steps
 
-Add pagination for users with more than 100 repositories; owner-curated featured ordering and descriptions; additional documentation discovery; and deployment-health information. Screenshot capture of arbitrary URLs must wait until SSRF protections and an isolated worker are implemented.
+- The built-in runner is intentionally static-only. Next/React, Vite module-based, Python, backend, and other build-dependent projects need a separate browser runtime or their real deployed URL; arbitrary builds are never run on the server.
+- User listings paginate in batches of 100. Project file listings are shallow and capped; the app does not fetch full monorepo trees.
+- OAuth/private-repo access, owner-curated ordering, and isolated screenshot capture are not implemented. Arbitrary URL screenshotting needs SSRF defenses and a dedicated worker.
