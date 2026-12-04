@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+String signingEnv(String name) {
+    String value = System.getenv(name)
+    if (value == null || value.trim().isEmpty()) throw new GradleException("Missing required release signing environment variable: ${name}")
+    return value
+}
+
+android {
+    namespace 'dev.omnibus360.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.omnibus360.app'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(signingEnv('ANDROID_KEYSTORE_PATH'))
+            storeType 'PKCS12'
+            storePassword signingEnv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias signingEnv('ANDROID_KEY_ALIAS')
+            keyPassword signingEnv('ANDROID_KEY_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+}
